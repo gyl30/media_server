@@ -326,13 +326,47 @@ if(MEDIA_SERVER_SANITIZER STREQUAL "none")
     target_link_libraries(media_server PRIVATE PkgConfig::JEMALLOC)
 endif()
 
+add_library(pugixml STATIC third/pugixml/src/pugixml.cpp)
+target_include_directories(pugixml SYSTEM PUBLIC ${PROJECT_SOURCE_DIR}/third/pugixml/src)
+target_compile_definitions(pugixml PUBLIC PUGIXML_NO_EXCEPTIONS)
+
+find_library(media_server_sqlite3 NAMES libsqlite3.a PATHS ${media_server_deps_prefix}/lib NO_DEFAULT_PATH REQUIRED)
+find_library(media_server_iconv NAMES libiconv.a PATHS ${media_server_deps_prefix}/lib NO_DEFAULT_PATH REQUIRED)
+
 add_library(signaling_core STATIC
+    signaling_cpp/config.cpp
+    signaling_cpp/core/async_event.cpp
+    signaling_cpp/core/json.cpp
+    signaling_cpp/core/text.cpp
+    signaling_cpp/gb/digest_auth.cpp
+    signaling_cpp/gb/manscdp.cpp
+    signaling_cpp/gb/registry.cpp
+    signaling_cpp/gb/sdp.cpp
+    signaling_cpp/http/http_server.cpp
+    signaling_cpp/media_client.cpp
+    signaling_cpp/service.cpp
+    signaling_cpp/service_http.cpp
+    signaling_cpp/service_live.cpp
+    signaling_cpp/service_media.cpp
+    signaling_cpp/service_sip.cpp
+    signaling_cpp/store/database.cpp
+    signaling_cpp/sip/sip_stack.cpp
     signaling_cpp/sip/sip_timer.cpp
     signaling_cpp/sip/sip_udp_endpoint.cpp
 )
 target_include_directories(signaling_core PUBLIC ${PROJECT_SOURCE_DIR})
 target_include_directories(signaling_core SYSTEM PUBLIC ${Boost_INCLUDE_DIRS})
-target_link_libraries(signaling_core PUBLIC media_server_build_options ireader_sip)
+target_include_directories(signaling_core SYSTEM PRIVATE ${media_server_deps_prefix}/include)
+target_link_libraries(signaling_core PUBLIC media_server_build_options ireader_sip pugixml ada::ada simdjson::simdjson spdlog::spdlog_header_only OpenSSL::Crypto Boost::context ${media_server_sqlite3} ${media_server_iconv} Threads::Threads ${CMAKE_DL_LIBS})
+
+file(GLOB signaling_web_files CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/signaling/web/*)
+add_custom_command(
+    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/signaling_web_assets.cpp
+    COMMAND ${CMAKE_COMMAND} -DWEB_DIR=${PROJECT_SOURCE_DIR}/signaling/web -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/signaling_web_assets.cpp -P ${PROJECT_SOURCE_DIR}/cmake/embed_web.cmake
+    DEPENDS ${signaling_web_files} ${PROJECT_SOURCE_DIR}/cmake/embed_web.cmake
+    VERBATIM)
+add_executable(signaling signaling_cpp/main.cpp ${CMAKE_CURRENT_BINARY_DIR}/signaling_web_assets.cpp)
+target_link_libraries(signaling PRIVATE signaling_core media_server_link_options)
 
 add_executable(sip_loopback_check EXCLUDE_FROM_ALL signaling_cpp/checks/sip_loopback_check.cpp)
 target_link_libraries(sip_loopback_check PRIVATE signaling_core media_server_link_options)

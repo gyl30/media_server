@@ -65,6 +65,17 @@ echo "using gcc : : $cxx ;" > "$work/user-config.jam"
         -j"$jobs" --with-context variant=release link=static threading=multi context-impl=ucontext \
         define=BOOST_USE_UCONTEXT define=BOOST_USE_TSAN "cxxflags=-fPIC -fsanitize=thread" install)
 
+fetch sqlite
+(cd "$work/sqlite" &&
+    ./configure --prefix="$prefix" --libdir="$prefix/lib" CC="$cc" CFLAGS="-O2 -fPIC" \
+        --disable-shared --disable-readline &&
+    make -j"$jobs" libsqlite3.a && make install-headers install-lib)
+
+fetch libiconv
+(cd "$work/libiconv" &&
+    ./configure --prefix="$prefix" --libdir="$prefix/lib" CC="$cc" CFLAGS="-O2 -fPIC" --disable-shared --enable-static --disable-nls &&
+    make -j"$jobs" && make install-lib)
+
 {
     echo "inputs $(cat "$here/sources.txt" "$here/build.sh" | sha256sum | cut -d' ' -f1)"
     echo "cc $("$cc" --version | head -1)"

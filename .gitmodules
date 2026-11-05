@@ -24,3 +24,6 @@
 	path = third/simdjson
 	url = https://github.com/simdjson/simdjson.git
 	shallow = true
+[submodule "third/pugixml"]
+	path = third/pugixml
+	url = https://github.com/zeux/pugixml.git
