@@ -1,6 +1,6 @@
 # Qt 监控客户端
 
-独立的 Qt Widgets 客户端，通过 Go signaling 管理设备、源和播放票据。支持 1/4/9/16 画面；实时输入为 RTSP/TCP，历史回放使用独占 HTTP chunked PS。FFmpeg 解码、Qt 呈现、SDL 播放声音。
+独立的 Qt Widgets 客户端，通过 signaling 管理设备、源和播放票据。支持 1/4/9/16 画面；实时输入为 RTSP/TCP，历史回放使用独占 HTTP chunked PS。FFmpeg 解码、Qt 呈现、SDL 播放声音。
 
 构建依赖、命令和内部运行包见 [构建部署](../docs/build-deploy.md)，接口见 [信令 API](../docs/signaling-api.md)，身份及取消规则见 [媒体生命周期](../docs/media-lifecycle.md)。生产目标为 `gb_monitor`，旧桌面测试及探针目标已删除。
 

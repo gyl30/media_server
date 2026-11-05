@@ -8,7 +8,7 @@
 | 媒体源 | `stream_id` 标识一次推流、拉流或历史媒体生命周期，全生命周期唯一，结束后不允许复用；重新开始必须获得新 ID |
 | session / 本地 generation | 服务端播放 session 标识独立消费者；播放器 generation 或请求 context 标识本地一次操作，用于隔离迟到结果 |
 
-Go 为主动源和 GB 会话分配新 UUID；push 的一次性发布凭据本身作为 `stream_id`，数据库原子记录消费。GB live 当前用同一 UUID 表示 `live_id` 与 `stream_id`；历史实例当前用同一 UUID 表示 `playback_id` 与 `stream_id`。数值相同不改变业务、媒体和播放资源的职责区别。
+信令为主动源和 GB 会话分配新 UUID；push 的一次性发布凭据本身作为 `stream_id`，数据库原子记录消费。GB live 当前用同一 UUID 表示 `live_id` 与 `stream_id`；历史实例当前用同一 UUID 表示 `playback_id` 与 `stream_id`。数值相同不改变业务、媒体和播放资源的职责区别。
 
 WHEP/WHIP 返回的 `Location`、HLS 的播放 secret、GB sender 的 `sender_id` 是各自资源身份。浏览器 [`whep.js`](../signaling/web/whep.js) 的 `generation` 只是本地递增操作号；Qt 使用可销毁的请求 context 与独占历史请求对象隔离旧回复。它们均不能代替服务端 `stream_id`，也不能授权复用旧播放票据。
 
@@ -49,4 +49,4 @@ Qt 的 [`history_request.cpp`](../desktop/history_request.cpp) 让每次历史�
 
 对讲是设备级独占 `talk_id`。客户端先准备采集，再申请一次性 WebSocket 上传 URL；取消和迟到响应只回收匹配的 owner。上传建立、音频已发送、设备实际听音是不同事实。
 
-源码入口：`media/core/`、`media/net/worker_context.*`、`media/gb28181/gb28181_playback_session.*`、`signaling/live_session.go`、`signaling/rtsp_pull_session.go`、`signaling/gb_playback.go`、`signaling/gb_talk.go`。
+源码入口：`media/core/`、`media/net/worker_context.*`、`media/gb28181/gb28181_playback_session.*`、`signaling/service_live.cpp`、`signaling/service_media.cpp`。

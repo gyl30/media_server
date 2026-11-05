@@ -29,7 +29,7 @@ cmake --build build-perf -j4
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) 在 ubuntu-22.04 上运行，GCC 16 与开发机相同，取自 ubuntu-toolchain-r/test PPA。工作流包含三个作业：
 
 - `checks`：空白检查（`third/`、`docs/` 除外）、改动行的 clang-format 20.1.8 检查、Python 编译、WHEP 音频时间线合成用例。
-- `signaling`：gofmt、go vet、go test 和构建。
+- `gb-simulator`：模拟器的 gofmt、go vet 和构建。
 - `media-server`：用 `deps/build.sh` 构建依赖，开启 benchmarks 后做 RelWithDebInfo 构建；随后检查 `--version` 与 `git describe` 一致且不带 `-dirty`，动态依赖只有 libc/libm；运行控制 API 回归，以及端口池、SSRC、SRTP profile、UDP 发送顺序四个定向检查。
 
 缓存设置：
@@ -43,21 +43,21 @@ cmake --build build-perf -j4
 
 服务端 AAC 编码固定使用 libfdk-aac（关闭 afterburner）。FDK 许可不授予 AAC 专利许可，且要求分发二进制时随附其源码；该组合只用于内部部署，对外分发前需另行评估。
 
-## Go 信令与模拟器
+## 信令与模拟器
 
-[`signaling/go.mod`](../signaling/go.mod) 要求 Go 1.26 或更新版本；SQLite 使用 modernc 驱动。Web 静态文件由 Go embed 打包，无独立 npm 构建步骤。
+信令是根 CMake 的 `signaling` 目标，与 `media_server` 同一构建目录产出，同样静态链接 C++ 运行时。它使用 `third/ireader` 的 libsip、`third/pugixml`，以及 `deps/build.sh` 构建的静态 SQLite 与 GNU libiconv。`signaling/web/` 的静态文件由 [`cmake/embed_web.cmake`](../cmake/embed_web.cmake) 在构建时嵌入，无独立 npm 构建步骤。
+
+模拟器是独立 Go 模块，[`signaling/simulator/go.mod`](../signaling/simulator/go.mod) 要求 Go 1.26 或更新版本：
 
 ```sh
 mkdir -p build-go
-cd signaling
-go build -o ../build-go/signaling .
-go build -o ../build-go/gb_simulator ./simulator
-go build ./...
+cd signaling/simulator
 go vet ./...
-cd ..
+go build -o ../../build-go/gb_simulator .
+cd ../..
 ```
 
-模拟器保留为独立工具，参数由 [`signaling/simulator/config.go`](../signaling/simulator/config.go) 定义；本轮清理不将其当作生产媒体服务的一部分，也不附带运行设备验证。
+模拟器参数由 [`signaling/simulator/config.go`](../signaling/simulator/config.go) 定义；本轮清理不将其当作生产媒体服务的一部分，也不附带运行设备验证。
 
 ## 启动与网络
 
@@ -69,27 +69,27 @@ cd ..
   --signaling-url http://127.0.0.1:9090
 
 # 另一个终端；数据库目录必须可写。
-./build-go/signaling -database ./signaling.db \
+./build-prod/signaling -database ./signaling.db \
   -http-listen 127.0.0.1:9090 -sip-listen 127.0.0.1:5060 \
   -sip-advertise 127.0.0.1:5060 \
   -media-control-url http://127.0.0.1:8080 -media-ip 127.0.0.1
 ```
 
-浏览器访问信令端口 `http://127.0.0.1:9090/`。媒体 HTTP 根路径不提供控制台。C++ 服务和 Go 服务接收 SIGINT/SIGTERM 并执行自身清理。
+浏览器访问信令端口 `http://127.0.0.1:9090/`。媒体 HTTP 根路径不提供控制台。两个服务都接收 SIGINT/SIGTERM 并执行自身清理。
 
 | 参数/资源 | 默认值与部署含义 |
 | --- | --- |
 | 媒体监听 | RTMP 1935/TCP、RTSP 8554/TCP、HTTP 8080/TCP；`--rtmp-port`、`--rtsp-port`、`--http-port` 可改 |
 | 媒体地址 | `--bind-address` 与 `--webrtc-address` 默认回环，必须是明确 IP，不接受通配地址；跨机时设置可达地址 |
-| 控制认证 | C++ `--control-token` 与 Go `-media-control-token` 一致；未设置时媒体控制和 verify 只允许回环来源 |
+| 控制认证 | 媒体 `--control-token` 与信令 `-media-control-token` 一致；未设置时媒体控制和 verify 只允许回环来源 |
 | 信令与 SIP | HTTP 9090/TCP、SIP 5060/UDP；SIP 宣告地址必须可被设备访问 |
-| 公网媒体 URL | Go `-media-ip`、`-media-*-port`；HTTP 反向代理可用 `-media-http-origin` 指定 http/https origin |
+| 公网媒体 URL | 信令 `-media-ip`、`-media-*-port`；HTTP 反向代理可用 `-media-http-origin` 指定 http/https origin |
 | 媒体端口池 | `media_port_pool.h` 定义 49152–65535；RTP/RTCP、WebRTC 按会话使用，另有 GB TCP 显式监听端口 |
 | UDP 媒体接收缓冲 | GB UDP、RTSP UDP 推流 RTP、WHIP、WHEP 拉流的接收 socket 申请 256 KiB `SO_RCVBUF`，内核按 `min(申请值, net.core.rmem_max) × 2` 生效：`rmem_max` 为常见默认 212992 时是 416 KiB，不小于 262144 时是 512 KiB。输出与 RTCP socket 用系统默认值 |
 
 服务间控制使用 HTTP；需要 HTTPS/WSS 的客户端入口由部署网关终止 TLS。网关需保留媒体路径、Location、SDP 和 WebSocket upgrade，并允许长连接/chunked 传输。管理 API 和内部控制应按网络职责隔离；当前没有通用用户账户系统。
 
-不同媒体进程应隔离媒体端口资源；端口池分配后 bind 失败即结束，不扫描重试。Go 会清理其不认识的 receiver，正式测量应使用独立 DUT 或工具的 existing 模式，避免与运行中的信令争夺所有权。设备 ID、域和 SIP 密码按现场配置；源码默认密码仅是本机默认值。
+不同媒体进程应隔离媒体端口资源；端口池分配后 bind 失败即结束，不扫描重试。信令会清理其不认识的 receiver，正式测量应使用独立 DUT 或工具的 existing 模式，避免与运行中的信令争夺所有权。设备 ID、域和 SIP 密码按现场配置；源码默认密码仅是本机默认值。
 
 ## Qt 桌面端
 

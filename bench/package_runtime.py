@@ -67,7 +67,7 @@ def main():
     parser.add_argument("--ffprobe-bin", type=Path, default=Path("/home/gyl/bin/ffprobe"))
     parser.add_argument("--build-dir", type=Path, default=Path("build"))
     parser.add_argument("--whip-fixture", type=Path, help="H.264/Opus fixture derived offline")
-    parser.add_argument("--signaling-bin", type=Path, help="optional built Go signaling service for real authorization verification")
+    parser.add_argument("--signaling-bin", type=Path, help="optional built signaling service for real authorization verification")
     args = parser.parse_args()
     if args.output.exists():
         parser.error(f"output already exists: {args.output}")

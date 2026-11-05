@@ -8,7 +8,7 @@
 | --- | --- |
 | `bench/perf_run.py` | 一次有授权、统一 readiness barrier、资源预算和有界清理的负载测量 |
 | `bench/perf_capacity.py` | 驱动 perf_run 递增、二分并重复确认健康/失败边界 |
-| `bench/perf_publish.py` | 通过真实 Go 信令创建发布源、发布换代并导出 sources.json |
+| `bench/perf_publish.py` | 通过真实信令创建发布源、发布换代并导出 sources.json |
 | `bench/perf_validate.py` | 对正式测量框架做无效/过期/重放票据、源停止及取消负对照；不产生容量数据 |
 | `bench/perf_profile.py` | CPU record/stat、off-CPU、已有 jemalloc dump 报告 |
 | `bench/package_runtime.py` | 打包媒体服务、客户端、Python 工具、fixture 和动态依赖 |
@@ -103,7 +103,7 @@ perf/BCC/jeprof 及权限由运行环境提供。无样本、缺失计数、工�
 python3 bench/package_runtime.py --output /tmp/media-runtime-new \
   --build-dir build-perf --fixture /path/to/h264-aac.flv \
   --ffmpeg-bin /path/to/ffmpeg --ffprobe-bin /path/to/ffprobe \
-  --whip-fixture /path/to/h264-opus.mkv --signaling-bin build-go/signaling
+  --whip-fixture /path/to/h264-opus.mkv --signaling-bin build-prod/signaling
 ```
 
 后两项可选。工具收集所需 ELF/库、Python 文件及 NSS 模块，输出 manifest 和 `run.sh`；不包含浏览器、模拟器、profiler 或宿主系统运行库。`manifest.head` 表示打包源码树，`binary_source_head` 当前为 NOT_RECORDED，不能据此推断 ELF 的编译提交；应另存构建日志和校验和。

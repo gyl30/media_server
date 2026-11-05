@@ -1,6 +1,6 @@
 # 架构
 
-media_server 由 C++ 媒体服务、Go 信令服务和可独立构建的 Qt 客户端组成。信令决定接入、授权和业务会话；媒体服务处理协议与媒体；客户端拥有自己的播放请求和呈现状态。
+media_server 由 C++ 媒体服务、C++ 信令服务和可独立构建的 Qt 客户端组成。信令决定接入、授权和业务会话；媒体服务处理协议与媒体；客户端拥有自己的播放请求和呈现状态。
 
 ## 模块职责
 
@@ -10,9 +10,9 @@ media_server 由 C++ 媒体服务、Go 信令服务和可独立构建的 Qt 客�
 | 媒体核心 | `media/core/` 管理固定轨道、源注册、session 注册及 sink 分发 |
 | 协议边界 | `media/rtmp/`、`media/rtsp/`、`media/webrtc/`、`media/gb28181/` 负责协商、解析、封装与各自生命周期；`media/http/` 分派控制和媒体请求 |
 | 派生输出 | `media/flv/` 共享 FLV tag 封装；`media/hls/` 生成 TS 分片；`media/ps/` 共享 PS 封装；`whep_audio_egress` 共享 AAC→Opus 转码 |
-| 信令 | `signaling/` 管理 SQLite 配置、SIP 设备、源运行实例、授权和媒体状态对账；静态控制台由 `web.go` 嵌入二进制 |
+| 信令 | `signaling/` 是独立进程：libsip 处理 SIP，Boost.Asio 单线程协程驱动 HTTP、SIP 和媒体控制调用；管理 SQLite 配置、SIP 设备、源运行实例、授权和媒体状态对账；`signaling/web/` 静态控制台在构建时嵌入二进制 |
 | 桌面端 | `desktop/` 使用信令 API，实时播放走 RTSP/TCP，历史回放走有限 HTTP PS；FFmpeg 解码、Qt 呈现、SDL 音频 |
-| 工具 | `bench/` 提供负载、容量搜索、采样及运行包工具；`signaling/simulator/` 是独立 GB 设备/媒体模拟器 |
+| 工具 | `bench/` 提供负载、容量搜索、采样及运行包工具；`signaling/simulator/` 是独立 Go 模块的 GB 设备/媒体模拟器 |
 
 ## 实时媒体流转
 
@@ -45,6 +45,6 @@ WHIP/WHEP 拉流源另保留一路只含视频和原始 Opus 的伴随流（`med
 
 GB 历史回放/下载由 `gb28181_playback_session` 接收 TCP/RTP-PS，通过有限 HTTP chunked PS 输入交给一个消费者，使用背压和结束标记。它不经过实时源的普通 fanout 模型。设备音频上传由 `gb28181_audio_session` 处理 WebSocket PCMA 和独立的 GB 音频发送会话。
 
-Go 保存设备/源配置及推流凭据消费事实；live、播放票据、通道状态和报警等运行状态主要在内存。`media_reconcile.go` 定期查询媒体 receiver 并对账，`media_ready` 是最近对账的轨道就绪结果，不表示客户端已解码或设备已执行控制。API 与使用顺序见 [信令 API](signaling-api.md)。
+信令保存设备/源配置及推流凭据消费事实；live、播放票据、通道状态和报警等运行状态主要在内存。`reconcile_media`（`service_media.cpp`）定期查询媒体 receiver 并对账，`media_ready` 是最近对账的轨道就绪结果，不表示客户端已解码或设备已执行控制。API 与使用顺序见 [信令 API](signaling-api.md)。
 
 构建与部署见 [build-deploy.md](build-deploy.md)，测量入口见 [performance.md](performance.md)。当前文档描述实现边界，不给出跨设备兼容或容量验收结论。

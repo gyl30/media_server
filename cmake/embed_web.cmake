@@ -1,6 +1,6 @@
 file(GLOB assets RELATIVE "${WEB_DIR}" "${WEB_DIR}/*")
 list(SORT assets)
-set(body "#include \"signaling_cpp/web_assets.h\"\n\nnamespace media_server::signaling\n{\nnamespace\n{\n\n")
+set(body "#include \"signaling/web_assets.h\"\n\nnamespace media_server::signaling\n{\nnamespace\n{\n\n")
 set(table "")
 set(index 0)
 foreach(asset IN LISTS assets)

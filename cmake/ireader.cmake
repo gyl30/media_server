@@ -67,7 +67,7 @@ aux_source_directory(${IREADER_ROOT}/libsip/src/uas IREADER_SIP_SOURCES)
 
 add_library(ireader_sip STATIC ${IREADER_SIP_SOURCES})
 target_include_directories(ireader_sip SYSTEM PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/signaling_cpp/compat
+    ${CMAKE_CURRENT_SOURCE_DIR}/signaling/compat
     ${IREADER_ROOT}/libsip/include
     ${IREADER_ROOT}/sdk/include
     ${IREADER_ROOT}/libhttp/include

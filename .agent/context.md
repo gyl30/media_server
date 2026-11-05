@@ -20,7 +20,7 @@
 
 | 层 | 职责 | 主要位置 |
 | --- | --- | --- |
-| Go signaling | 设备、通道、GB SIP/live、RTSP 源管理、一次性发布/播放授权及媒体状态对账 | `signaling/` |
+| signaling | 设备、通道、GB SIP/live、RTSP 源管理、一次性发布/播放授权及媒体状态对账 | `signaling/` |
 | 协议入口与 session | 校验和协商、协议解析/封装、端点选择、运行期生命周期及错误策略 | `media/rtmp/`、`media/rtsp/`、`media/webrtc/`、`media/gb28181/`、`media/http/` |
 | 媒体核心 | 固定轨道的 source generation、帧推送、源注册及结束 | `media/core/` |
 | 共享派生输出 | HLS 分片、AAC→Opus egress、MPEG-PS mux | `media/hls/`、`media/webrtc/whep_audio_egress.*`、`media/ps/` |
@@ -34,7 +34,7 @@
 | --- | --- | --- |
 | RTMP | TCP Publish | TCP Play |
 | RTSP | TCP interleaved / UDP 发布；TCP interleaved Pull | TCP interleaved Play |
-| GB28181 | UDP、TCP active/passive PS-RTP receiver；Go 侧 SIP 设备点播 | UDP、TCP active/passive PS-RTP sender |
+| GB28181 | UDP、TCP active/passive PS-RTP receiver；信令侧 SIP 设备点播 | UDP、TCP active/passive PS-RTP sender |
 | WebRTC | WHIP，ICE-Lite / DTLS / SRTP | WHEP，ICE-Lite / DTLS / SRTP |
 | HTTP | 控制与授权相关入口 | HTTP-FLV、HLS |
 

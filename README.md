@@ -1,6 +1,6 @@
 # media_server
 
-C++ 多协议媒体服务，配套 Go 信令/Web 控制台与独立 Qt 监控客户端。支持 RTMP、RTSP、WHIP/WHEP、GB28181 PS-RTP，以及 HTTP-FLV、HLS 和有限历史 PS 输出。各方向、codec 和传输限制见协议文档。
+C++ 多协议媒体服务，配套 C++ 信令/Web 控制台与独立 Qt 监控客户端。支持 RTMP、RTSP、WHIP/WHEP、GB28181 PS-RTP，以及 HTTP-FLV、HLS 和有限历史 PS 输出。各方向、codec 和传输限制见协议文档。
 
 ## 文档
 
@@ -13,7 +13,7 @@ C++ 多协议媒体服务，配套 Go 信令/Web 控制台与独立 Qt 监控客
 
 ## 入口
 
-根 CMake 构建 `media_server`，`signaling/` 是独立 Go 模块，`desktop/` 独立构建 `gb_monitor`。浏览器控制台由 signaling 提供，默认地址为 `http://127.0.0.1:9090/`；桌面使用说明见 [desktop/README.md](desktop/README.md)。
+根 CMake 构建 `media_server`，`signaling/` 构建独立的 `signaling` 进程，`desktop/` 独立构建 `gb_monitor`。浏览器控制台由 signaling 提供，默认地址为 `http://127.0.0.1:9090/`；桌面使用说明见 [desktop/README.md](desktop/README.md)。
 
 每次媒体生命周期使用全新 `stream_id`，结束后不复用；每个消费者申请独立的一次性播放票据。首帧等待自然关键帧，不提供通用 GOP/history 回放。
 

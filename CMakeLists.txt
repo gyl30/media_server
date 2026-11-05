@@ -334,25 +334,25 @@ find_library(media_server_sqlite3 NAMES libsqlite3.a PATHS ${media_server_deps_p
 find_library(media_server_iconv NAMES libiconv.a PATHS ${media_server_deps_prefix}/lib NO_DEFAULT_PATH REQUIRED)
 
 add_library(signaling_core STATIC
-    signaling_cpp/config.cpp
-    signaling_cpp/core/async_event.cpp
-    signaling_cpp/core/json.cpp
-    signaling_cpp/core/text.cpp
-    signaling_cpp/gb/digest_auth.cpp
-    signaling_cpp/gb/manscdp.cpp
-    signaling_cpp/gb/registry.cpp
-    signaling_cpp/gb/sdp.cpp
-    signaling_cpp/http/http_server.cpp
-    signaling_cpp/media_client.cpp
-    signaling_cpp/service.cpp
-    signaling_cpp/service_http.cpp
-    signaling_cpp/service_live.cpp
-    signaling_cpp/service_media.cpp
-    signaling_cpp/service_sip.cpp
-    signaling_cpp/store/database.cpp
-    signaling_cpp/sip/sip_stack.cpp
-    signaling_cpp/sip/sip_timer.cpp
-    signaling_cpp/sip/sip_udp_endpoint.cpp
+    signaling/config.cpp
+    signaling/core/async_event.cpp
+    signaling/core/json.cpp
+    signaling/core/text.cpp
+    signaling/gb/digest_auth.cpp
+    signaling/gb/manscdp.cpp
+    signaling/gb/registry.cpp
+    signaling/gb/sdp.cpp
+    signaling/http/http_server.cpp
+    signaling/media_client.cpp
+    signaling/service.cpp
+    signaling/service_http.cpp
+    signaling/service_live.cpp
+    signaling/service_media.cpp
+    signaling/service_sip.cpp
+    signaling/store/database.cpp
+    signaling/sip/sip_stack.cpp
+    signaling/sip/sip_timer.cpp
+    signaling/sip/sip_udp_endpoint.cpp
 )
 target_include_directories(signaling_core PUBLIC ${PROJECT_SOURCE_DIR})
 target_include_directories(signaling_core SYSTEM PUBLIC ${Boost_INCLUDE_DIRS})
@@ -365,10 +365,10 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -DWEB_DIR=${PROJECT_SOURCE_DIR}/signaling/web -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/signaling_web_assets.cpp -P ${PROJECT_SOURCE_DIR}/cmake/embed_web.cmake
     DEPENDS ${signaling_web_files} ${PROJECT_SOURCE_DIR}/cmake/embed_web.cmake
     VERBATIM)
-add_executable(signaling signaling_cpp/main.cpp ${CMAKE_CURRENT_BINARY_DIR}/signaling_web_assets.cpp)
+add_executable(signaling signaling/main.cpp ${CMAKE_CURRENT_BINARY_DIR}/signaling_web_assets.cpp)
 target_link_libraries(signaling PRIVATE signaling_core media_server_link_options)
 
-add_executable(sip_loopback_check EXCLUDE_FROM_ALL signaling_cpp/checks/sip_loopback_check.cpp)
+add_executable(sip_loopback_check EXCLUDE_FROM_ALL signaling/checks/sip_loopback_check.cpp)
 target_link_libraries(sip_loopback_check PRIVATE signaling_core media_server_link_options)
 
 option(MEDIA_SERVER_BUILD_BENCHMARKS "Build standalone performance clients" OFF)

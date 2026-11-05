@@ -50,12 +50,12 @@ jobs:
       - name: WHEP audio timeline
         run: python3 docs/verification_results/20261105-whep-probe/whep_timeline_check.py
 
-  signaling:
+  gb-simulator:
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: signaling
+        working-directory: signaling/simulator
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,8 +63,8 @@ jobs:
 
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: signaling/go.mod
-          cache-dependency-path: signaling/go.sum
+          go-version-file: signaling/simulator/go.mod
+          cache-dependency-path: signaling/simulator/go.sum
 
       - name: Format
         run: test -z "$(gofmt -l . | tee /dev/stderr)"
@@ -72,13 +72,8 @@ jobs:
       - name: Vet
         run: go vet ./...
 
-      - name: Test
-        run: go test ./...
-
       - name: Build
-        run: |
-          go build -o ../build-go/signaling .
-          go build -o ../build-go/gb_simulator ./simulator
+        run: go build -o ../../build-go/gb_simulator .
 
   media-server:
     runs-on: ubuntu-22.04

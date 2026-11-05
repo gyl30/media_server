@@ -75,20 +75,27 @@
 ## D11：GB28181 区分业务身份、PS topology 与传输
 
 - 背景：device、registration、channel、live 和 RTP 会话寿命不同；PSM 宣告与 codec 配置就绪也不同步。
-- 决定：Go 管理 SIP/live，媒体侧管理 RTP/PS。同 device/channel 可共享 live；关闭 viewer 或 viewer 传输失败不停止上游，停止 live 则结束该路所有观看者。先收集并确认 topology/config，再注册固定轨道源；UDP、TCP active/passive 保留实际建连差异。RTCP 开始状态不从 timer 猜测。
+- 决定：信令管理 SIP/live，媒体侧管理 RTP/PS。同 device/channel 可共享 live；关闭 viewer 或 viewer 传输失败不停止上游，停止 live 则结束该路所有观看者。先收集并确认 topology/config，再注册固定轨道源；UDP、TCP active/passive 保留实际建连差异。RTCP 开始状态不从 timer 猜测。
 - 原因：合并这些事实会丢失代际 fencing 或协议准备阶段。共享 PS 不共享各 sender 的 RTP 身份；不支持的音频降级也不能伪装成完整双轨成功。
-- 相关历史：`b49a45b`、`971a803`、`f3b2966`、`72be980`；共享 live/viewer 的范围见 `f6b2680` 的 Web UI 验证记录。当前依据：`gb28181_rtp_receiver.*`、`gb28181_udp_sender_session.*`、`signaling/live_session.go`、`live_session_test.go` 和 `signaling/web/whep.js`。
+- 相关历史：`b49a45b`、`971a803`、`f3b2966`、`72be980`；共享 live/viewer 的范围见 `f6b2680` 的 Web UI 验证记录。当前依据：`gb28181_rtp_receiver.*`、`gb28181_udp_sender_session.*`、`signaling/service_live.cpp` 和 `signaling/web/whep.js`。
 
 ## D12：资源认领与废弃路径保持单一权威
 
 - 背景：旧控制面曾有 registration/heartbeat/allocation/claim；HLS 还曾在认领授权前创建分片器。
 - 决定：使用当前统一一次性信令授权，不保留旧控制 API/路由兼容层。HLS 先 verify，再共享 segmenter 和创建独立 play session；授权后初始化失败不增加 token 恢复流程。端口池仅管理 P 的 acquire/release，bind 失败直接结束，不扫描重试候选。
 - 原因：兼容和两阶段认领增加额外事实来源；授权不能只保证响应正确而允许未授权创建处理资源。端口冲突按已接受的部署隔离契约处理，不由池隐藏。
-- 相关历史：`c2eb9fe`、`0a8f3f9`、`2bde22f`、`f1a6d49`、`07cf46e`、`f0c61cd`；当前 `signaling/stream_token.go`、`hls_http_session.cpp`、`media_port_pool.*`。
+- 相关历史：`c2eb9fe`、`0a8f3f9`、`2bde22f`、`f1a6d49`、`07cf46e`、`f0c61cd`；当前 `signaling/service_media.cpp` 的流令牌、`hls_http_session.cpp`、`media_port_pool.*`。
 
 ## D13：已接受的控制边界不是自动修复清单
 
 - 背景：历史审查曾把异步提交、空闲刷新及日志等既定行为反复当作缺陷。
 - 决定：停止推流后旧输入可能迟到登记的竞态只记录；GB UDP 收到数据即刷新空闲；SSRC 更新和 receiver 删除的 204 表示异步提交，不等待执行/释放；完整一次性 token/URL 的 INFO 日志沿用当前既有行为。
 - 原因：需求方已接受这些控制语义，不为它们追加 pending/closing、跨 worker 完成通知或同步 HTTP 等待。完整 token/URL 日志只是这一已有实现的历史取舍，不代表所有部署条件下都安全，也不构成扩大敏感信息日志或公开传播凭据的通用许可；新增日志或部署需求应单独评估。新的需求或真实新证据才能重新开启相应取舍。
-- 相关历史：历史「HLS 与复杂度审计」（`git show 3c3167e:docs/hls_auth_complexity_audit.md`）记录了范围约束，另有 `caacd25`、`3e99476`「撤销接收会话关闭等待机制」；当前 GB receiver、HTTP 控制路径及 `signaling/stream_token.go` 日志。
+- 相关历史：历史「HLS 与复杂度审计」（`git show 3c3167e:docs/hls_auth_complexity_audit.md`）记录了范围约束，另有 `caacd25`、`3e99476`「撤销接收会话关闭等待机制」；当前 GB receiver、HTTP 控制路径及 `signaling/service_media.cpp` 的令牌日志。
+
+## D14：信令改用 C++ 与 libsip
+
+- 背景：Go 信令与媒体服务各用一套技术栈和依赖，构建、静态部署和排障分成两条路径。
+- 决定：信令改为根 CMake 的独立 `signaling` 进程，SIP 使用 ireader libsip，其余沿用媒体服务的 Boost.Asio 协程、Beast、simdjson、spdlog、ada 和 OpenSSL；XML 用 pugixml，GBK 用静态 GNU libiconv，存储用静态 SQLite。单 io_context 线程，状态不加锁；libsip 回调内不挂起协程。HTTP API、SQLite schema 和命令行参数与原 Go 版本保持一致，Go 实现直接删除，不保留并行版本；模拟器保留为独立 Go 模块。
+- 原因：统一工具链、依赖和部署形态；单线程协程替代 goroutine 与锁，生命周期集中在一个执行上下文。
+- 已知差异：libsip UAS 对 REGISTER 2xx 无 Contact 时自动补默认 Contact，注销成功响应因此带 Contact；不为此修改 `third/`。
