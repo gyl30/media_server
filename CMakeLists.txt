@@ -326,6 +326,17 @@ if(MEDIA_SERVER_SANITIZER STREQUAL "none")
     target_link_libraries(media_server PRIVATE PkgConfig::JEMALLOC)
 endif()
 
+add_library(signaling_core STATIC
+    signaling_cpp/sip/sip_timer.cpp
+    signaling_cpp/sip/sip_udp_endpoint.cpp
+)
+target_include_directories(signaling_core PUBLIC ${PROJECT_SOURCE_DIR})
+target_include_directories(signaling_core SYSTEM PUBLIC ${Boost_INCLUDE_DIRS})
+target_link_libraries(signaling_core PUBLIC media_server_build_options ireader_sip)
+
+add_executable(sip_loopback_check EXCLUDE_FROM_ALL signaling_cpp/checks/sip_loopback_check.cpp)
+target_link_libraries(sip_loopback_check PRIVATE signaling_core media_server_link_options)
+
 option(MEDIA_SERVER_BUILD_BENCHMARKS "Build standalone performance clients" OFF)
 if(MEDIA_SERVER_BUILD_BENCHMARKS)
     add_executable(gb_ps_fanout bench/gb_ps_fanout.cpp)

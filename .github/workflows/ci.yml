@@ -167,3 +167,5 @@ jobs:
           checks/rtp_ssrc_check 20000 20
           checks/srtp_profile_check
           checks/udp_transport_check ordering 127.0.0.1 5
+          cmake --build build-ci --target sip_loopback_check -j "$(nproc)"
+          build-ci/sip_loopback_check

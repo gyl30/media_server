@@ -54,3 +54,25 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         -Wno-comment
     )
 endif()
+
+set(IREADER_SIP_SOURCES
+    ${IREADER_ROOT}/sdk/source/darray.c
+    ${IREADER_ROOT}/sdk/source/uri-parse.c
+    ${IREADER_ROOT}/sdk/source/uuid.c
+)
+aux_source_directory(${IREADER_ROOT}/libsip/src IREADER_SIP_SOURCES)
+aux_source_directory(${IREADER_ROOT}/libsip/src/header IREADER_SIP_SOURCES)
+aux_source_directory(${IREADER_ROOT}/libsip/src/uac IREADER_SIP_SOURCES)
+aux_source_directory(${IREADER_ROOT}/libsip/src/uas IREADER_SIP_SOURCES)
+
+add_library(ireader_sip STATIC ${IREADER_SIP_SOURCES})
+target_include_directories(ireader_sip SYSTEM PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/signaling_cpp/compat
+    ${IREADER_ROOT}/libsip/include
+    ${IREADER_ROOT}/sdk/include
+    ${IREADER_ROOT}/libhttp/include
+)
+target_include_directories(ireader_sip PRIVATE ${IREADER_ROOT}/libsip/src)
+target_compile_definitions(ireader_sip PUBLIC OS_LINUX)
+target_compile_definitions(ireader_sip PRIVATE NDEBUG)
+target_link_libraries(ireader_sip PUBLIC ireader_media Threads::Threads)
