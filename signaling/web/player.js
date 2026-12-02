@@ -81,14 +81,15 @@ function currentStream(target) {
     return { id: device?.state === "publishing" ? device.token : "", at: store.updatedAt };
   }
   const cache = store.channels.get(target.device_id);
-  const channel = (cache?.channels || []).find(item => item.channel_id === target.channel_id);
-  return { id: channel?.live?.state === "streaming" ? channel.live.live_id : "", at: cache?.at ?? 0 };
+  if (!cache || cache.error) return null;
+  const channel = cache.channels.find(item => item.channel_id === target.channel_id);
+  return { id: channel?.live?.state === "streaming" ? channel.live.live_id : "", at: cache.at };
 }
 
 export function endIfStreamChanged(player) {
   const session = player.preview.current;
   const stream = currentStream(player.target);
-  if (session?.streamID && player.streamingAt && stream.at > player.streamingAt && stream.id !== session.streamID) {
+  if (session?.streamID && player.streamingAt && stream && stream.at > player.streamingAt && stream.id !== session.streamID) {
     void player.preview.end(session);
   }
 }
