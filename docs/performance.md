@@ -23,7 +23,7 @@
 
 ## 条件与一次测量
 
-按 [构建部署](build-deploy.md) 启用 `MEDIA_SERVER_BUILD_BENCHMARKS`。运行环境需要 Linux `/proc`、Python ≥3.10、`bench/requirements.txt` 中的 aiohttp、taskset、FFmpeg/ffprobe，以及准备好的 H.264/AAC fixture。WHIP 使用离线准备的 H.264/Opus fixture。原生媒体健康检查不等同浏览器解码或实际声画验收。
+按 [构建部署](build-deploy.md) 启用 `MEDIA_SERVER_BUILD_BENCHMARKS`。运行环境需要 Linux `/proc`、Python ≥3.10、`bench/requirements.txt` 中的 aiohttp、taskset、FFmpeg/ffprobe，以及准备好的 H.264/AAC fixture。音视频探针使用 FFmpeg 的 `-fps_mode passthrough`，可通过 `ffmpeg -hide_banner -h full` 核对支持情况。WHIP 使用离线准备的 H.264/Opus fixture。原生媒体健康检查不等同浏览器解码或实际声画验收。
 
 将 DUT 与发布/播放客户端放在可达且隔离的地址空间，服务端和客户端 CPU affinity 不得重叠；确认端口、FD、磁盘和内存预算。默认地址是 `198.19.0.10/11`，不会由 runner 自动配置。可在专用实验网络 namespace 中给 loopback 配置这两个地址，再在该 namespace 内运行。不要复用正在服务业务的端口池或信令管理对象。
 

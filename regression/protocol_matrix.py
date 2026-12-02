@@ -131,7 +131,7 @@ def main():
     parser.add_argument("--ffprobe-bin", type=Path, required=True)
     parser.add_argument("--opus-flv-ffmpeg-bin", type=Path, help="FFmpeg that muxes and demuxes Opus in FLV; scenarios needing it are skipped otherwise")
     parser.add_argument("--opus-flv-ffprobe-bin", type=Path)
-    parser.add_argument("--only", nargs="*", help="scenario names")
+    parser.add_argument("--only", nargs="+", choices=[case[0] for case in SCENARIOS], help="scenario names")
     parser.add_argument("--duration", type=int, default=30)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--server-cpus", default="0-3")
@@ -140,11 +140,15 @@ def main():
     args = parser.parse_args()
     if args.output.exists():
         parser.error(f"output already exists: {args.output}")
+    scenarios = [case for case in SCENARIOS if args.only is None or case[0] in args.only]
+    required_fixtures = {case[2] for case in scenarios}
     fixtures = args.output / "fixtures"
     fixtures.mkdir(parents=True)
     for name in ("avsync_720p30.flv", "avsync_bframes.flv", "avsync_whip.mkv"):
         (fixtures / name).symlink_to((args.fixtures / name).resolve())
     for name, command in DERIVED.items():
+        if name not in required_fixtures:
+            continue
         ffmpeg = args.opus_flv_ffmpeg_bin if name == "h264_opus.flv" else args.ffmpeg_bin
         if ffmpeg is None:
             continue
@@ -153,9 +157,7 @@ def main():
 
     summaries = {}
     failures = 0
-    for name, input_name, fixture, outputs, extra, needs_opus_flv, expected_failure in SCENARIOS:
-        if args.only and name not in args.only:
-            continue
+    for name, input_name, fixture, outputs, extra, needs_opus_flv, expected_failure in scenarios:
         ffmpeg, ffprobe = args.ffmpeg_bin, args.ffprobe_bin
         if needs_opus_flv:
             if args.opus_flv_ffmpeg_bin is None or args.opus_flv_ffprobe_bin is None:
@@ -179,10 +181,10 @@ def main():
         if name in RTSP_AAC_TIMESTAMP_JUMPS and summary["status"] == "PASS":
             summary["status"] = "XPASS"
             summary["known_issue"] = "RTSP AAC GB timestamp sawtooth no longer observed; review and remove the exception"
-        elif name in RTSP_AAC_TIMESTAMP_JUMPS and only_rtsp_aac_sawtooth(result):
+        elif name in RTSP_AAC_TIMESTAMP_JUMPS and result and only_rtsp_aac_sawtooth(result):
             summary["status"] = "XFAIL"
             summary["known_issue"] = "RTSP AAC GB timestamp sawtooth: 21 ms steps inside 33-frame RTP packets, re-anchored each packet"
-        if expected_failure:
+        if expected_failure and result:
             summary["expected_failure"] = expected_failure
             summary["status"] = "PASS" if expected_failure_observed(summary, expected_failure) else "FAIL"
         summaries[name] = summary
