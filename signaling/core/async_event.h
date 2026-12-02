@@ -34,8 +34,6 @@ class async_event
 
 bool wait_any(std::initializer_list<async_event*> events, steady_clock::time_point deadline, const boost::asio::yield_context& yield);
 
-void sleep_until(steady_clock::time_point deadline, const boost::asio::yield_context& yield);
-
 class async_mutex
 {
    public:

@@ -42,13 +42,6 @@ bool wait_any(std::initializer_list<async_event*> events, steady_clock::time_poi
     return any_set();
 }
 
-void sleep_until(steady_clock::time_point deadline, const boost::asio::yield_context& yield)
-{
-    boost::asio::steady_timer timer(yield.get_executor(), deadline);
-    boost::system::error_code ignored;
-    timer.async_wait(yield[ignored]);
-}
-
 bool async_mutex::try_lock()
 {
     if (locked_)
