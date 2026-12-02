@@ -363,7 +363,7 @@ file(GLOB signaling_web_files CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/signaling/
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/signaling_web_assets.cpp
     COMMAND ${CMAKE_COMMAND} -DWEB_DIR=${PROJECT_SOURCE_DIR}/signaling/web -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/signaling_web_assets.cpp -P ${PROJECT_SOURCE_DIR}/cmake/embed_web.cmake
-    DEPENDS ${signaling_web_files} ${PROJECT_SOURCE_DIR}/cmake/embed_web.cmake
+    DEPENDS ${PROJECT_SOURCE_DIR}/signaling/web ${signaling_web_files} ${PROJECT_SOURCE_DIR}/cmake/embed_web.cmake
     VERBATIM)
 add_executable(signaling signaling/main.cpp ${CMAKE_CURRENT_BINARY_DIR}/signaling_web_assets.cpp)
 target_link_libraries(signaling PRIVATE signaling_core media_server_link_options)
