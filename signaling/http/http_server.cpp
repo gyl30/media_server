@@ -1,6 +1,7 @@
 #include <set>
 #include <algorithm>
 
+#include <spdlog/spdlog.h>
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
 #include <boost/asio/detached.hpp>
@@ -17,6 +18,7 @@ namespace beast = boost::beast;
 namespace http = boost::beast::http;
 
 constexpr std::size_t request_body_limit = 512 * 1024;
+constexpr auto accept_retry_interval = std::chrono::seconds(3);
 constexpr auto header_timeout = std::chrono::seconds(5);
 constexpr auto shutdown_timeout = std::chrono::seconds(5);
 
@@ -73,7 +75,7 @@ void http_response::set_header(std::string_view name, std::string_view value)
 std::optional<json_object> decode_json(const http_request& request, std::initializer_list<std::string_view> allowed)
 {
     const auto type = media_type(request.content_type);
-    if (!type || *type != "application/json" || request.body_too_large)
+    if (!type || *type != "application/json")
     {
         return std::nullopt;
     }
@@ -129,6 +131,10 @@ void http_server::startup(const tcp::endpoint& endpoint, boost::system::error_co
         return;
     }
     acceptor_.set_option(tcp::acceptor::reuse_address(true), error);
+    if (error)
+    {
+        return;
+    }
     acceptor_.bind(endpoint, error);
     if (error)
     {
@@ -155,6 +161,9 @@ void http_server::accept(const boost::asio::yield_context& yield)
             {
                 return;
             }
+            spdlog::warn("signaling HTTP accept failed error={}", error.message());
+            boost::asio::steady_timer retry(context_, accept_retry_interval);
+            retry.async_wait(yield[error]);
             continue;
         }
         auto client = std::make_shared<connection>(connection{beast::tcp_stream(std::move(socket)), false});
@@ -185,37 +194,35 @@ void http_server::serve(std::shared_ptr<connection> client, const boost::asio::y
         client->stream.expires_after(header_timeout);
         http::async_read_header(client->stream, buffer, parser, yield[error]);
         client->stream.expires_never();
-        if (error)
+        if (!error && !parser.is_done())
+        {
+            http::async_read(client->stream, buffer, parser, yield[error]);
+        }
+        const bool too_large = error == http::error::body_limit;
+        if (error && !too_large)
         {
             break;
         }
-        http_request request;
-        request.body_too_large = false;
-        if (!parser.is_done())
-        {
-            http::async_read(client->stream, buffer, parser, yield[error]);
-            if (error == http::error::body_limit)
-            {
-                request.body_too_large = true;
-            }
-            else if (error)
-            {
-                break;
-            }
-        }
         auto& message = parser.get();
-        request.method = std::string(message.method_string());
-        const auto target = std::string_view(message.target());
-        request.path = std::string(target.substr(0, target.find('?')));
-        request.content_type = std::string(message[http::field::content_type]);
-        request.authorization = std::string(message[http::field::authorization]);
-        request.body = std::move(message.body());
-        request.remote = client->stream.socket().remote_endpoint(error);
-        const bool keep_alive = message.keep_alive() && !request.body_too_large;
-        const bool head = request.method == "HEAD";
-
+        const bool keep_alive = !too_large && message.keep_alive();
+        const bool head = message.method() == http::verb::head;
         http_response response;
-        dispatch(request, response, yield);
+        if (too_large)
+        {
+            write_http_error(response, 413, "request_too_large");
+        }
+        else
+        {
+            http_request request;
+            request.method = std::string(message.method_string());
+            const auto target = std::string_view(message.target());
+            request.path = std::string(target.substr(0, target.find('?')));
+            request.content_type = std::string(message[http::field::content_type]);
+            request.authorization = std::string(message[http::field::authorization]);
+            request.body = std::move(message.body());
+            request.remote = client->stream.socket().remote_endpoint(error);
+            dispatch(request, response, yield);
+        }
 
         http::response<http::string_body> reply{static_cast<http::status>(response.status), message.version()};
         for (const auto& [name, value] : response.headers)

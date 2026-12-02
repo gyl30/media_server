@@ -2,7 +2,7 @@
 
 信令服务默认监听 `127.0.0.1:9090`，同端口提供嵌入式 Web 控制台。路由权威入口是 [`service_http.cpp`](../signaling/service_http.cpp) 的 `register_routes`；启动参数见 [`config.cpp`](../signaling/config.cpp)。普通管理 API 没有内置用户登录，部署时由受控网络或网关限制访问。
 
-JSON 请求使用 `Content-Type: application/json`；公共解码器限制 512 KiB、拒绝未知字段和额外 JSON 值。错误通常返回 `{"error":"错误码"}`。设备/通道 ID 是 20 位数字；业务源、push device 和 live/history ID 使用 UUID v4。列表、控制受理和 `media_ready` 都不能替代实际媒体解码或设备动作确认。
+JSON 请求使用 `Content-Type: application/json`；HTTP 请求体超过 512 KiB 时返回 413（`request_too_large`）并关闭连接。JSON 解码器拒绝未知字段和额外 JSON 值。错误通常返回 `{"error":"错误码"}`。设备/通道 ID 是 20 位数字；业务源、push device 和 live/history ID 使用 UUID v4。列表、控制受理和 `media_ready` 都不能替代实际媒体解码或设备动作确认。
 
 ## 主动源与播放
 

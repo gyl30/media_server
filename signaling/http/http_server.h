@@ -30,7 +30,6 @@ struct http_request
     std::string content_type;
     std::string authorization;
     std::string body;
-    bool body_too_large{};
     tcp::endpoint remote;
     std::vector<std::pair<std::string, std::string>> path_values;
 
