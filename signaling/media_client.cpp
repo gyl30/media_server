@@ -1,3 +1,5 @@
+#include <memory>
+
 #include <boost/beast/core.hpp>
 #include <boost/beast/http.hpp>
 #include <boost/asio/ip/tcp.hpp>
@@ -72,17 +74,17 @@ result<media_client::http_result> media_client::exchange(std::string_view method
         return fail(failure::deadline_exceeded, "media server request deadline exceeded");
     }
     boost::system::error_code ec;
-    tcp::resolver resolver(executor);
+    auto resolver = std::make_shared<tcp::resolver>(executor);
     boost::asio::steady_timer resolve_timer(executor, deadline);
     resolve_timer.async_wait(
-        [&resolver](const boost::system::error_code& wait_error)
+        [resolver](const boost::system::error_code& wait_error)
         {
             if (!wait_error)
             {
-                resolver.cancel();
+                resolver->cancel();
             }
         });
-    const auto endpoints = resolver.async_resolve(host_, port_, yield[ec]);
+    const auto endpoints = resolver->async_resolve(host_, port_, yield[ec]);
     resolve_timer.cancel();
     if (ec)
     {
@@ -97,7 +99,6 @@ result<media_client::http_result> media_client::exchange(std::string_view method
     }
     http::request<http::string_body> request{method == "GET" ? http::verb::get : http::verb::post, path, 11};
     request.set(http::field::host, authority_);
-    request.set(http::field::user_agent, "Go-http-client/1.1");
     if (!server_.control_token.empty())
     {
         request.set(http::field::authorization, "Bearer " + server_.control_token);
@@ -117,7 +118,7 @@ result<media_client::http_result> media_client::exchange(std::string_view method
     http::response_parser<http::string_body> parser;
     parser.body_limit(body_limit);
     http::async_read(stream, buffer, parser, yield[ec]);
-    if (ec && ec != http::error::body_limit)
+    if (ec)
     {
         return transport_failure(ec.message());
     }
@@ -272,41 +273,21 @@ result<std::vector<media_receiver>> media_client::list_receivers(steady_clock::t
         return fail(failure::media_failed, "invalid media server receiver list");
     }
     std::vector<media_receiver> receivers;
-    simdjson::dom::element list;
-    if (document["receivers"].get(list) != simdjson::SUCCESS || list.is_null())
-    {
-        return receivers;
-    }
     simdjson::dom::array items;
-    if (list.get_array().get(items) != simdjson::SUCCESS)
+    if (document["receivers"].get_array().get(items) != simdjson::SUCCESS)
     {
         return fail(failure::media_failed, "invalid media server receiver list");
     }
     for (const auto item : items)
     {
-        if (!item.is_object())
+        std::string_view stream_id;
+        bool ready;
+        if (item["stream_id"].get_string().get(stream_id) != simdjson::SUCCESS || stream_id.empty() ||
+            item["ready"].get_bool().get(ready) != simdjson::SUCCESS)
         {
             return fail(failure::media_failed, "invalid media server receiver list");
         }
-        media_receiver receiver;
-        simdjson::dom::element field;
-        if (item["stream_id"].get(field) == simdjson::SUCCESS && !field.is_null())
-        {
-            std::string_view text;
-            if (field.get_string().get(text) != simdjson::SUCCESS)
-            {
-                return fail(failure::media_failed, "invalid media server receiver list");
-            }
-            receiver.stream_id = std::string(text);
-        }
-        if (item["ready"].get(field) == simdjson::SUCCESS && !field.is_null())
-        {
-            if (field.get_bool().get(receiver.ready) != simdjson::SUCCESS)
-            {
-                return fail(failure::media_failed, "invalid media server receiver list");
-            }
-        }
-        receivers.push_back(std::move(receiver));
+        receivers.push_back({std::string(stream_id), ready});
     }
     return receivers;
 }
