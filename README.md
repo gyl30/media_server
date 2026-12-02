@@ -13,7 +13,7 @@ C++ 多协议媒体服务，配套 C++ 信令/Web 控制台与独立 Qt 监控�
 
 ## 入口
 
-根 CMake 构建 `media_server`，`signaling/` 构建独立的 `signaling` 进程，`desktop/` 独立构建 `gb_monitor`。浏览器控制台由 signaling 提供，默认地址为 `http://127.0.0.1:9090/`；桌面使用说明见 [desktop/README.md](desktop/README.md)。
+根 CMake 构建 `media_server` 和独立的 `signaling` 进程，`desktop/` 独立构建 `gb_monitor`。浏览器控制台由 signaling 提供，默认地址为 `http://127.0.0.1:9090/`；桌面使用说明见 [desktop/README.md](desktop/README.md)。
 
 每次媒体生命周期使用全新 `stream_id`，结束后不复用；每个消费者申请独立的一次性播放票据。首帧等待自然关键帧，不提供通用 GOP/history 回放。
 

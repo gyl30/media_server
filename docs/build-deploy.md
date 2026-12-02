@@ -13,7 +13,7 @@ git submodule update --init --recursive
 CC=gcc-16 CXX=g++-16 deps/build.sh
 cmake -S . -B build-prod -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DCMAKE_C_COMPILER=gcc-16 -DCMAKE_CXX_COMPILER=g++-16
-cmake --build build-prod --target media_server -j4
+cmake --build build-prod --target media_server signaling -j4
 ./build-prod/media_server --version
 
 # 性能客户端采用独立构建目录。
