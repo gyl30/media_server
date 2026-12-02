@@ -149,9 +149,13 @@ void hls_segmenter::shutdown()
     finish();
 }
 
-std::string hls_segmenter::playlist() const
+std::optional<std::string> hls_segmenter::playlist() const
 {
     std::scoped_lock lock(mutex_);
+    if (segments_.empty() && !ended_at_)
+    {
+        return std::nullopt;
+    }
     std::ostringstream output;
     output << "#EXTM3U\n#EXT-X-VERSION:3\n";
     double maximum_duration = hls::target_duration_seconds;
@@ -179,12 +183,6 @@ std::shared_ptr<const std::vector<std::uint8_t>> hls_segmenter::segment_buffer(s
     std::scoped_lock lock(mutex_);
     const auto iterator = std::find_if(segments_.begin(), segments_.end(), [sequence](const segment& item) { return item.sequence == sequence; });
     return iterator == segments_.end() ? std::shared_ptr<const std::vector<std::uint8_t>>{} : iterator->data;
-}
-
-bool hls_segmenter::has_segments() const
-{
-    std::scoped_lock lock(mutex_);
-    return !segments_.empty();
 }
 
 std::optional<std::chrono::steady_clock::time_point> hls_segmenter::ended_at() const

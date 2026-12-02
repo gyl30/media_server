@@ -148,9 +148,9 @@ void hls_http_session::handle_request(boost::asio::yield_context yield)
             {
                 return;
             }
-            if (segmenter->has_segments())
+            if (auto playlist = segmenter->playlist())
             {
-                send_text_response(boost::beast::http::status::ok, "application/vnd.apple.mpegurl", segmenter->playlist(), request_.keep_alive());
+                send_text_response(boost::beast::http::status::ok, "application/vnd.apple.mpegurl", std::move(*playlist), request_.keep_alive());
                 return;
             }
             if (std::chrono::steady_clock::now() >= deadline)
