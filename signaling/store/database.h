@@ -40,6 +40,12 @@ struct rtsp_source_patch
     std::optional<std::string> password;
 };
 
+struct source_patch_result
+{
+    rtsp_source source;
+    bool connection_changed;
+};
+
 struct push_device
 {
     std::string device_id;
@@ -77,7 +83,7 @@ class database
     result<void> create_source(const rtsp_source& source);
     result<rtsp_source> get_source(std::string_view source_id);
     result<std::vector<rtsp_source>> list_sources();
-    result<rtsp_source> patch_source(std::string_view source_id, const rtsp_source_patch& patch);
+    result<source_patch_result> patch_source(std::string_view source_id, const rtsp_source_patch& patch);
     result<void> delete_stopped_source(std::string_view source_id);
     result<rtsp_source> set_desired_state(std::string_view source_id, std::string_view desired);
 

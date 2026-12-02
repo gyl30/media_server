@@ -1235,27 +1235,28 @@ void signaling_service::http_source_patch(const http_request& request, http_resp
         write_http_error(response, 400, "invalid_request");
         return;
     }
-    const auto source = store_->patch_source(source_id, patch);
-    if (!source)
+    const auto updated = store_->patch_source(source_id, patch);
+    if (!updated)
     {
-        write_source_error(response, "patch", source_id, source.error());
+        write_source_error(response, "patch", source_id, updated.error());
         return;
     }
-    if (source->desired_state == source_running && (patch.url || patch.username || patch.password))
+    const auto& [source, connection_changed] = *updated;
+    if (source.desired_state == source_running && connection_changed)
     {
         if (const auto stopped = stop_source(source_id, source_running, yield); !stopped)
         {
-            write_source_session_error(response, "patch", source_id, source->stream_name, stopped.error());
+            write_source_session_error(response, "patch", source_id, source.stream_name, stopped.error());
             return;
         }
         if (const auto started = start_source(source_id, yield); !started)
         {
             spdlog::warn(
-                "source restart after patch failed source_id={} stream_name={} error={}", source_id, source->stream_name, describe(started.error()));
+                "source restart after patch failed source_id={} stream_name={} error={}", source_id, source.stream_name, describe(started.error()));
         }
     }
     json_writer writer;
-    write_source(writer, *source);
+    write_source(writer, source);
     write_json(response, 200, writer);
 }
 

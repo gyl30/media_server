@@ -476,7 +476,7 @@ result<std::vector<rtsp_source>> database::list_sources()
     return sources;
 }
 
-result<rtsp_source> database::patch_source(std::string_view source_id, const rtsp_source_patch& patch)
+result<source_patch_result> database::patch_source(std::string_view source_id, const rtsp_source_patch& patch)
 {
     transaction scope(handle_);
     if (!scope.begun())
@@ -486,8 +486,10 @@ result<rtsp_source> database::patch_source(std::string_view source_id, const rts
     auto source = get_source(source_id);
     if (!source)
     {
-        return source;
+        return fail(source.error());
     }
+    const bool connection_changed = (patch.url && *patch.url != source->url) || (patch.username && *patch.username != source->username) ||
+                                    (patch.password && *patch.password != source->password);
     if (patch.stream_name)
     {
         source->stream_name = *patch.stream_name;
@@ -524,7 +526,7 @@ result<rtsp_source> database::patch_source(std::string_view source_id, const rts
     {
         return store_error("commit source update", sqlite3_errmsg(handle_));
     }
-    return source;
+    return source_patch_result{std::move(*source), connection_changed};
 }
 
 result<void> database::delete_stopped_source(std::string_view source_id)
