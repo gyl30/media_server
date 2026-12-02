@@ -106,13 +106,10 @@ document.addEventListener("keydown", event => {
 document.getElementById("shade").addEventListener("click", () => setNav(false));
 window.addEventListener("hashchange", () => { setNav(false); navigate(); });
 
-const polling = window.setInterval(() => {
+window.setInterval(() => {
   if (!refreshing()) void refresh();
 }, 2500);
-window.addEventListener("pagehide", () => {
-  clearInterval(polling);
-  stopRefresh();
-});
+window.addEventListener("pagehide", stopRefresh);
 
 navigate();
 void refresh();
